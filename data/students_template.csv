@@ -1,0 +1,4 @@
+﻿student_id,name,salutation,program,email
+S001,Alice Chan,Ms.,MAFA,alice.chan@example.com
+S002,Bob Lee,Mr.,MOF,bob.lee@example.com
+S003,Carol Wong,Ms.,MAFA,carol.wong@example.com
