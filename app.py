@@ -431,7 +431,7 @@ def _render_student_points(user):
                 {"Source": "Correct bonus", "Points": row["correct_bonus_points"]},
                 {"Source": "Open answer", "Points": row["open_answer_points"]},
                 {"Source": "Raise hand", "Points": row.get("raise_hand_points", 0)},
-                {"Source": "Other / adjustment (incl. deductions)", "Points": row["other_points"]},
+                {"Source": "Adjustment / deduction", "Points": row["other_points"]},
             ])
             st.dataframe(bd, hide_index=True, width="stretch")
             st.caption(f"Answered: {row['n_responses']} | Correct: {row['n_correct']}")
@@ -887,6 +887,35 @@ def _render_student_home(user, lecture):
         conn.close()
 
 
+def _install_sound_unlock():
+    """Unlock browser audio on the student's first tap/click so the Call chime can play later."""
+    components.html(
+        """
+        <script>
+        (function () {
+          try {
+            var P = window.parent;
+            if (!P || P.__af5373AudioUnlockInstalled) return;
+            P.__af5373AudioUnlockInstalled = true;
+            function unlock() {
+              try {
+                var AC = P.AudioContext || P.webkitAudioContext;
+                if (!AC) return;
+                if (!P.__af5373AudioCtx) { P.__af5373AudioCtx = new AC(); }
+                if (P.__af5373AudioCtx.state === "suspended") { P.__af5373AudioCtx.resume(); }
+              } catch (e) {}
+            }
+            ["pointerdown", "click", "touchstart", "keydown"].forEach(function (ev) {
+              P.document.addEventListener(ev, unlock, {capture: true, passive: true});
+            });
+            unlock();
+          } catch (e) {}
+        })();
+        </script>
+        """,
+        height=0, width=0, scrolling=False)
+
+
 def _play_call_sound():
     """Play a short 3-note chime (and vibrate on phones) when a student is called."""
     components.html(
@@ -897,7 +926,8 @@ def _play_call_sound():
             var P = window.parent;
             var AC = P.AudioContext || P.webkitAudioContext;
             if (AC) {
-              var ctx = new AC();
+              var ctx = P.__af5373AudioCtx || (P.__af5373AudioCtx = new AC());
+              if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
               var notes = [880, 1046.5, 1318.5];
               var start = ctx.currentTime + 0.03;
               notes.forEach(function (freq, i) {
@@ -914,8 +944,6 @@ def _play_call_sound():
                 osc.start(t);
                 osc.stop(t + 0.22);
               });
-              if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
-              setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1400);
             }
             try {
               if (P.navigator && P.navigator.vibrate) { P.navigator.vibrate([350, 150, 350]); }
@@ -1336,39 +1364,36 @@ def _page_manual_award(staff):
         if not options:
             st.warning("No students in the database. Import students first.")
             return
-        st.caption("Use this page to add points (e.g. open answer +2) or deduct points "
-                   "when an award was made by mistake. Every adjustment is recorded with your ID.")
+        st.caption("Enter a positive number to add points, or a negative number to deduct points "
+                   "(e.g. -1 deducts 1 point). Every adjustment is recorded with your ID.")
         with st.form("manual_award_form"):
             sel = st.selectbox("Student", list(options.keys()))
-            action = st.radio("Action", ["➕ Add points", "➖ Deduct points"],
-                              horizontal=True, key="manual_action")
             c1, c2, c3 = st.columns(3)
             lecture = c1.text_input("Lecture", value=config.DEFAULT_LECTURE)
             ex_id = c2.text_input("Exercise ID (optional)", value="")
-            amount = c3.number_input("Points amount", min_value=1,
-                                     value=config.OPEN_ANSWER_POINTS, step=1,
-                                     help="Enter a positive amount; use Action above to add or deduct.")
-            is_deduct = action.startswith("➖")
+            points = c3.number_input("Points (+ add / - deduct)", value=config.OPEN_ANSWER_POINTS,
+                                     step=1,
+                                     help="Positive to add points; negative to deduct points (e.g. -1).")
             reason = st.selectbox("Reason",
                                   ["open_answer", "class_participation", "issue_adjustment",
                                    "correction", "adjustment", "other"])
             note = st.text_area("Note (required)")
-            btn_label = "➖ Deduct points" if is_deduct else "➕ Add points"
-            submitted = st.form_submit_button(btn_label, type="primary")
+            submitted = st.form_submit_button("✅ Apply", type="primary")
         if submitted:
-            if not note.strip():
+            pts = int(points)
+            if pts == 0:
+                st.warning("Points cannot be 0. Enter a positive number to add or a negative number to deduct.")
+            elif not note.strip():
                 st.warning("Please add a note explaining the adjustment.")
             else:
                 stu = options[sel]
-                points_val = -int(amount) if is_deduct else int(amount)
                 try:
-                    db.grant_points(conn, stu["user_id"], points_val, reason,
+                    db.grant_points(conn, stu["user_id"], pts, reason,
                                     ex_id=ex_id.strip() or None,
                                     lecture=lecture.strip() or None,
                                     note=note.strip(), awarded_by=staff["user_id"])
-                    verb = "Deducted" if is_deduct else "Added"
-                    _flash(f"{verb} {abs(points_val)} point{'s' if abs(points_val) != 1 else ''} "
-                           f"{'from' if is_deduct else 'to'} {stu['name']} ({stu['user_id']}) ({reason}).")
+                    _flash(f"Applied **{pts:+d}** point{'s' if abs(pts) != 1 else ''} to "
+                           f"{stu['name']} ({stu['user_id']}) ({reason}).")
                     st.rerun()
                 except Exception as exc:
                     st.error(str(exc))
@@ -1376,9 +1401,10 @@ def _page_manual_award(staff):
         events = db.get_point_events(conn, include_test=True)
         ev = [e for e in events if e.get("awarded_by")]
         if ev:
-            st.dataframe(pd.DataFrame(ev)[["created_at", "student_name", "user_id", "points",
-                                           "reason", "ex_id", "note", "awarded_by"]].head(30),
-                         hide_index=True, width="stretch")
+            dfev = pd.DataFrame(ev)[["created_at", "student_name", "user_id", "points",
+                                     "reason", "ex_id", "note", "awarded_by"]].head(30)
+            dfev["points"] = dfev["points"].apply(lambda x: f"{int(x):+d}")
+            st.dataframe(dfev, hide_index=True, width="stretch")
         else:
             st.caption("No manual adjustments yet.")
     finally:
@@ -1802,6 +1828,7 @@ def main():
         st.session_state.user = None
         st.session_state["pending_cookie_delete"] = True
         st.rerun()
+    _install_sound_unlock()
     if user["role"] == "test_student":
         st.sidebar.warning("🧪 Testing student — data flagged as TEST")
     st.sidebar.markdown("---")
