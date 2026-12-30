@@ -59,6 +59,9 @@ def _bootstrap():
 
 _bootstrap()
 
+COOKIE_NAME = "af5373_quiz_student"
+COOKIE_MAX_AGE_DAYS = 60
+
 
 @st.cache_data(show_spinner=False)
 def _brand_image_b64(filename: str) -> str:
@@ -72,41 +75,71 @@ def _render_brand_header(banner_height: int = 140):
     """Top PolyU logo bar + ESG banner (shown at the top of every page)."""
     logo = _brand_image_b64("Picture_polyulogo.png")
     banner = _brand_image_b64("ESG_article.jpeg")
-    logo_html = (f'<img src="data:image/png;base64,{logo}" alt="PolyU logo" '
-                 f'style="height:52px;width:auto;object-fit:contain;"/>') if logo else ""
-    parts = [f"""
-    <div style="display:flex;align-items:center;gap:14px;background:#ffffff;
-                border:1px solid #d6e8d2;border-radius:14px;padding:10px 16px;
-                margin:0 0 10px 0;box-shadow:0 1px 4px rgba(20,70,25,0.08);">
+    mobile_banner_h = min(int(banner_height), 150)
+    logo_html = (f'<img class="af5373-logo" src="data:image/png;base64,{logo}" '
+                 f'alt="PolyU logo"/>') if logo else ""
+    banner_html = ""
+    if banner:
+        banner_html = f"""
+        <div class="af5373-banner">
+          <img src="data:image/jpeg;base64,{banner}" alt="ESG banner"/>
+          <div class="af5373-grad"></div>
+          <div class="af5373-tag">🌱 Learn · Answer · Grow your ESG garden</div>
+        </div>
+        """
+    html = f"""
+    <style>
+      .af5373-head {{
+        display: flex; align-items: center; gap: 14px; background: #ffffff;
+        border: 1px solid #d6e8d2; border-radius: 14px; padding: 10px 16px;
+        margin: 0 0 10px 0; box-shadow: 0 1px 4px rgba(20,70,25,0.08);
+      }}
+      .af5373-logo {{ height: 48px; width: auto; max-width: 100%; object-fit: contain; }}
+      .af5373-title {{ font-size: 21px; font-weight: 800; color: #1B5E20; line-height: 1.25; }}
+      .af5373-sub {{ font-size: 12.5px; color: #558B2F; font-weight: 600; }}
+      .af5373-banner {{
+        position: relative; height: {int(banner_height)}px; border-radius: 14px;
+        overflow: hidden; margin: 0 0 14px 0; border: 1px solid #cfe4cc;
+        background: #e8f5e9;
+      }}
+      .af5373-banner img {{
+        width: 100%; height: 100%; object-fit: cover; object-position: center 58%;
+        display: block;
+      }}
+      .af5373-grad {{
+        position: absolute; inset: 0;
+        background: linear-gradient(90deg, rgba(10,40,15,0.55) 0%, rgba(10,40,15,0.15) 55%, rgba(10,40,15,0.0) 100%);
+      }}
+      .af5373-tag {{
+        position: absolute; left: 22px; bottom: 14px; color: #ffffff;
+        font-weight: 700; font-size: 18px; text-shadow: 0 1px 5px rgba(0,0,0,0.55);
+      }}
+      @media (max-width: 640px) {{
+        .af5373-head {{
+          flex-direction: column; align-items: center; text-align: center;
+          gap: 6px; padding: 8px 10px;
+        }}
+        .af5373-logo {{ height: 34px; }}
+        .af5373-title {{ font-size: 16px; }}
+        .af5373-sub {{ font-size: 10px; }}
+        .af5373-banner {{ height: {mobile_banner_h}px; border-radius: 10px; }}
+        .af5373-tag {{ font-size: 13px; left: 12px; bottom: 8px; }}
+      }}
+    </style>
+    <div class="af5373-head">
       {logo_html}
-      <div style="line-height:1.25;">
-        <div style="font-size:21px;font-weight:800;color:#1B5E20;letter-spacing:0.2px;">
-          AF5373 ESG In-Class Quiz
-        </div>
-        <div style="font-size:12.5px;color:#558B2F;font-weight:600;">
-          ESG Investment and Green Finance &nbsp;·&nbsp; People &nbsp;·&nbsp; Planet &nbsp;·&nbsp; Profit
-        </div>
+      <div>
+        <div class="af5373-title">AF5373 ESG In-Class Quiz</div>
+        <div class="af5373-sub">ESG Investment and Green Finance &nbsp;·&nbsp; People &nbsp;·&nbsp; Planet &nbsp;·&nbsp; Profit</div>
       </div>
     </div>
-    """]
-    if banner:
-        parts.append(f"""
-        <div style="position:relative;height:{int(banner_height)}px;border-radius:14px;overflow:hidden;
-                    margin:0 0 14px 0;border:1px solid #cfe4cc;background:#e8f5e9;">
-          <img src="data:image/jpeg;base64,{banner}" alt="ESG banner"
-               style="width:100%;height:100%;object-fit:cover;object-position:center 58%;display:block;"/>
-          <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,40,15,0.55) 0%,rgba(10,40,15,0.15) 55%,rgba(10,40,15,0.0) 100%);"></div>
-          <div style="position:absolute;left:22px;bottom:14px;color:#ffffff;font-weight:700;
-                      font-size:18px;text-shadow:0 1px 5px rgba(0,0,0,0.55);">
-            🌱 Learn · Answer · Grow your ESG garden
-          </div>
-        </div>
-        """)
-    st.markdown("".join(parts), unsafe_allow_html=True)
+    {banner_html}
+    """
+    if hasattr(st, "html"):
+        st.html(html)
+    else:
+        st.markdown(html, unsafe_allow_html=True)
 
-
-COOKIE_NAME = "af5373_quiz_student"
-COOKIE_MAX_AGE_DAYS = 60
 
 # ---------------------------------------------------------------------------
 # Cookie "remember me" for students (survives scanning a new QR / new tab)
