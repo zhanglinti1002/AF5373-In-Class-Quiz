@@ -419,23 +419,12 @@ def _render_student_points(user):
             ])
             st.dataframe(bd, hide_index=True, width="stretch")
             st.caption(f"Answered: {row['n_responses']} | Correct: {row['n_correct']}")
-        milestones = [
-            (10, "river"), (20, "birds"), (30, "rabbits"), (45, "deer"),
-            (70, "swans"), (100, "grass"), (120, "daisies"), (160, "rainbow"),
-        ]
-        nxt = next(((pts, name) for pts, name in milestones if total < pts), None)
-        if nxt:
-            st.info(f"Next unlock: **{nxt[1]}** at {nxt[0]} points "
-                    f"({nxt[0] - total} more point{'s' if nxt[0] - total != 1 else ''} to go).")
-        else:
-            st.success("All garden elements unlocked! 🌈")
         if events:
             ev_df = pd.DataFrame(events)[["created_at", "ex_id", "points", "reason", "note", "awarded_by"]]
             with st.expander("Point history"):
                 st.dataframe(ev_df, hide_index=True, width="stretch")
     with c2:
-        st.caption("Your ESG garden card — each point plants one tree. More points unlock "
-                   "river, birds, rabbits, deer, swans, grass, daisies and the rainbow.")
+        st.caption("Your ESG garden card — each point plants one tree.")
         st.image(render_garden_card(total, user["user_id"]), width=420)
         st.caption(f"ID: {user['user_id']} · ESG trees planted: **{total}** (uncapped)")
 
@@ -1257,7 +1246,7 @@ def _page_issues(staff):
 
 
 def _page_manual_award(staff):
-    st.header("🎁 Manual Award")
+    st.header("🎁 Manual Award / Deduct Points")
     conn = _conn()
     try:
         students = db.list_students(conn, include_test=True)
@@ -1266,29 +1255,39 @@ def _page_manual_award(staff):
         if not options:
             st.warning("No students in the database. Import students first.")
             return
+        st.caption("Use this page to add points (e.g. open answer +2) or deduct points "
+                   "when an award was made by mistake. Every adjustment is recorded with your ID.")
         with st.form("manual_award_form"):
             sel = st.selectbox("Student", list(options.keys()))
+            action = st.radio("Action", ["➕ Add points", "➖ Deduct points"],
+                              horizontal=True, key="manual_action")
             c1, c2, c3 = st.columns(3)
             lecture = c1.text_input("Lecture", value=config.DEFAULT_LECTURE)
             ex_id = c2.text_input("Exercise ID (optional)", value="")
-            points = c3.number_input("Points", value=config.OPEN_ANSWER_POINTS,
-                                     step=1, help="Positive to add points, negative to deduct")
+            amount = c3.number_input("Points amount", min_value=1,
+                                     value=config.OPEN_ANSWER_POINTS, step=1,
+                                     help="Enter a positive amount; use Action above to add or deduct.")
+            is_deduct = action.startswith("➖")
             reason = st.selectbox("Reason",
                                   ["open_answer", "class_participation", "issue_adjustment",
-                                   "adjustment", "other"])
-            note = st.text_area("Note")
-            submitted = st.form_submit_button("➕ Award points")
+                                   "correction", "adjustment", "other"])
+            note = st.text_area("Note (required)")
+            btn_label = "➖ Deduct points" if is_deduct else "➕ Add points"
+            submitted = st.form_submit_button(btn_label, type="primary")
         if submitted:
             if not note.strip():
-                st.warning("Please add a note.")
+                st.warning("Please add a note explaining the adjustment.")
             else:
                 stu = options[sel]
+                points_val = -int(amount) if is_deduct else int(amount)
                 try:
-                    db.grant_points(conn, stu["user_id"], int(points), reason,
+                    db.grant_points(conn, stu["user_id"], points_val, reason,
                                     ex_id=ex_id.strip() or None,
                                     lecture=lecture.strip() or None,
                                     note=note.strip(), awarded_by=staff["user_id"])
-                    _flash(f"Awarded {int(points):+d} points to {stu['name']} ({stu['user_id']}) ({reason}).")
+                    verb = "Deducted" if is_deduct else "Added"
+                    _flash(f"{verb} {abs(points_val)} point{'s' if abs(points_val) != 1 else ''} "
+                           f"{'from' if is_deduct else 'to'} {stu['name']} ({stu['user_id']}) ({reason}).")
                     st.rerun()
                 except Exception as exc:
                     st.error(str(exc))
@@ -1300,7 +1299,7 @@ def _page_manual_award(staff):
                                            "reason", "ex_id", "note", "awarded_by"]].head(30),
                          hide_index=True, width="stretch")
         else:
-            st.caption("No manual awards yet.")
+            st.caption("No manual adjustments yet.")
     finally:
         conn.close()
 
@@ -1579,7 +1578,7 @@ def _staff_view(user):
                 st.sidebar.caption("✅ No issues to process")
     except Exception:
         pass
-    pages = ["✋ Live Queue", "📝 Responses", "⚠️ Issues", "🎁 Manual Award",
+    pages = ["✋ Live Queue", "📝 Responses", "⚠️ Issues", "🎁 Manual Award / Deduct",
              "🏆 Points & Leaderboard", "👥 Students", "📤 Export"]
     if user["role"] == "instructor":
         pages.append("⚙️ Manage")
@@ -1590,7 +1589,7 @@ def _staff_view(user):
         _page_responses(user)
     elif page == "⚠️ Issues":
         _page_issues(user)
-    elif page == "🎁 Manual Award":
+    elif page == "🎁 Manual Award / Deduct":
         _page_manual_award(user)
     elif page == "🏆 Points & Leaderboard":
         _page_points(user)
