@@ -65,6 +65,10 @@ def draw_student_card(fig, pos, tree_num, student_id, day=None):
     ax.text(5, 7.8, f"ID: {student_id}", fontsize=12, ha="center",
             fontweight="bold", color="navy", zorder=99)
 
+    # Small ESG badge top-left
+    ax.text(0.5, 11.2, "ESG", fontsize=13, fontweight="bold", color="#2E7D32",
+            ha="left", va="center", zorder=101)
+
     # Background
     try:
         bg_img = _asset("sunrise.png")

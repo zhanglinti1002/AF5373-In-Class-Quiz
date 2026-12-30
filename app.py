@@ -41,7 +41,7 @@ import config
 import db
 from garden_card import render_garden_card
 
-st.set_page_config(page_title=config.APP_TITLE, page_icon="✋", layout="wide")
+st.set_page_config(page_title=config.APP_TITLE, page_icon="🌱", layout="wide")
 
 
 @st.cache_resource
@@ -58,6 +58,52 @@ def _bootstrap():
 
 
 _bootstrap()
+
+
+@st.cache_data(show_spinner=False)
+def _brand_image_b64(filename: str) -> str:
+    path = config.ASSETS_DIR / filename
+    if not path.exists():
+        return ""
+    return base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+def _render_brand_header(banner_height: int = 140):
+    """Top PolyU logo bar + ESG banner (shown at the top of every page)."""
+    logo = _brand_image_b64("Picture_polyulogo.png")
+    banner = _brand_image_b64("ESG_article.jpeg")
+    logo_html = (f'<img src="data:image/png;base64,{logo}" alt="PolyU logo" '
+                 f'style="height:52px;width:auto;object-fit:contain;"/>') if logo else ""
+    parts = [f"""
+    <div style="display:flex;align-items:center;gap:14px;background:#ffffff;
+                border:1px solid #d6e8d2;border-radius:14px;padding:10px 16px;
+                margin:0 0 10px 0;box-shadow:0 1px 4px rgba(20,70,25,0.08);">
+      {logo_html}
+      <div style="line-height:1.25;">
+        <div style="font-size:21px;font-weight:800;color:#1B5E20;letter-spacing:0.2px;">
+          AF5373 ESG In-Class Quiz
+        </div>
+        <div style="font-size:12.5px;color:#558B2F;font-weight:600;">
+          ESG Investment and Green Finance &nbsp;·&nbsp; People &nbsp;·&nbsp; Planet &nbsp;·&nbsp; Profit
+        </div>
+      </div>
+    </div>
+    """]
+    if banner:
+        parts.append(f"""
+        <div style="position:relative;height:{int(banner_height)}px;border-radius:14px;overflow:hidden;
+                    margin:0 0 14px 0;border:1px solid #cfe4cc;background:#e8f5e9;">
+          <img src="data:image/jpeg;base64,{banner}" alt="ESG banner"
+               style="width:100%;height:100%;object-fit:cover;object-position:center 58%;display:block;"/>
+          <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,40,15,0.55) 0%,rgba(10,40,15,0.15) 55%,rgba(10,40,15,0.0) 100%);"></div>
+          <div style="position:absolute;left:22px;bottom:14px;color:#ffffff;font-weight:700;
+                      font-size:18px;text-shadow:0 1px 5px rgba(0,0,0,0.55);">
+            🌱 Learn · Answer · Grow your ESG garden
+          </div>
+        </div>
+        """)
+    st.markdown("".join(parts), unsafe_allow_html=True)
+
 
 COOKIE_NAME = "af5373_quiz_student"
 COOKIE_MAX_AGE_DAYS = 60
@@ -187,6 +233,9 @@ def _render_question_block(ex, expanded=True, title="📄 Question (shown to stu
         if opts and ex.get("qtype") in ("mcq", "multi", "matching", "dropdown"):
             for o in opts:
                 st.markdown(f"- **{o.get('key')}.** {o.get('text')}")
+        if ex.get("reference_answer"):
+            st.markdown("**✅ Reference answer:**")
+            st.success(ex.get("reference_answer"))
 
 
 def _status_label(status):
@@ -324,10 +373,10 @@ def _render_student_points(user):
     finally:
         conn.close()
 
-    st.markdown("### 🌳 My summary — total points & mini garden card")
+    st.markdown("### 🌱 My ESG Impact Garden — total points & mini garden card")
     c1, c2 = st.columns([1.0, 1.1])
     with c1:
-        st.metric("Total points (trees)", total)
+        st.metric("Total points (trees planted)", total)
         if row:
             bd = pd.DataFrame([
                 {"Source": "QR submission", "Points": row["submit_points"]},
@@ -352,10 +401,10 @@ def _render_student_points(user):
             with st.expander("Point history"):
                 st.dataframe(ev_df, hide_index=True, width="stretch")
     with c2:
-        st.caption("Each point = one tree. More points unlock river, birds, rabbits, deer, "
-                   "swans, grass, daisies and the rainbow.")
+        st.caption("Your ESG garden card — each point plants one tree. More points unlock "
+                   "river, birds, rabbits, deer, swans, grass, daisies and the rainbow.")
         st.image(render_garden_card(total, user["user_id"]), width=420)
-        st.caption(f"ID: {user['user_id']} · Trees: **{total}** (uncapped)")
+        st.caption(f"ID: {user['user_id']} · ESG trees planted: **{total}** (uncapped)")
 
 
 def _render_exercise(user, ex_id):
@@ -591,7 +640,7 @@ def _render_program_leaderboard(conn, include_test=False):
     for r in rows:
         r["program_clean"] = (str(r.get("program") or "").strip().upper() or "Not specified")
     # ---- Overall Top 5 ----
-    st.markdown("#### 🏆 Overall Top 5 students")
+    st.markdown("#### 🏆 Overall Top 5 ESG Gardeners")
     top5 = sorted(rows, key=lambda r: (-int(r.get("total_points", 0)), r["user_id"]))[:5]
     top5_df = pd.DataFrame([
         {"Rank": i + 1, "Student ID": r["user_id"],
@@ -742,7 +791,7 @@ def _render_student_home(user, lecture):
     conn = _conn()
     try:
         exs = db.list_exercises(conn)
-        st.markdown("### 📚 Questions")
+        st.markdown("### 🌿 ESG Class Questions")
         st.caption("Choose a lecture block below, then click any question to open it. You can read "
                    "any question at any time; submitting an answer is enabled only after the teacher "
                    "opens that question for the class.")
@@ -760,7 +809,7 @@ def _render_student_home(user, lecture):
         lectures = sorted(groups.keys(), key=_lec_sort)
         for idx, lec in enumerate(lectures):
             gex = groups[lec]
-            label = (f"📚 Lecture {lec}  —  {len(gex)} question"
+            label = (f"🌿 Lecture {lec}  —  {len(gex)} ESG question"
                      f"{'s' if len(gex) != 1 else ''}")
             with st.expander(label, expanded=(idx == 0)):
                 if not gex:
@@ -976,10 +1025,13 @@ def _page_responses(staff):
         st.caption(f"Responses: {len(rows)} | Question type: {ex['qtype']} | "
                    f"Participation: {ex['points_participation']} | Correct bonus: {ex['points_correct_bonus']}")
         _render_question_block(ex, expanded=True)
-        with st.expander("Answer key & grading note"):
+        with st.expander("✅ Reference answer, answer key & grading note", expanded=True):
+            if ex.get("reference_answer"):
+                st.markdown("**Reference answer:**")
+                st.success(ex.get("reference_answer"))
             if ex.get("correct") is not None and ex.get("qtype") not in ("text", "multi_text"):
-                st.write("Correct:", ex.get("correct"))
-            st.write(ex.get("grading_note") or "—")
+                st.write("Correct key:", ex.get("correct"))
+            st.markdown(f"**Grading note:** {ex.get('grading_note') or '—'}")
 
         if rows:
             df = pd.DataFrame(rows)
@@ -1221,7 +1273,7 @@ def _page_manual_award(staff):
 
 
 def _page_points(staff):
-    st.header("🏆 Points & Leaderboard")
+    st.header("🏆 ESG Points & Leaderboard")
     conn = _conn()
     try:
         exercises = db.list_exercises(conn)
@@ -1521,12 +1573,12 @@ def _staff_view(user):
 # Login page / router
 # ---------------------------------------------------------------------------
 def _login_page(lecture, ex_param):
-    st.title("✋ AF5373 In-Class Quiz")
-    st.caption("In-class quiz · raise-hand queue · points & garden card")
+    _render_brand_header(banner_height=230)
+    st.caption("ESG Investment and Green Finance · In-class quiz · raise-hand queue · ESG garden card")
     if ex_param:
-        st.info(f"QR target: Lecture {lecture} · Exercise {ex_param} — please sign in.")
+        st.info(f"🌍 QR target: Lecture {lecture} · Exercise {ex_param} — please sign in.")
     else:
-        st.info(f"Lecture {lecture} — Please sign in.")
+        st.info(f"🌍 Lecture {lecture} — Please sign in.")
 
     tab_student, tab_staff = st.tabs(["👩‍🎓 Student", "👨‍🏫 Instructor / TA"])
     with tab_student:
@@ -1621,6 +1673,7 @@ def main():
 
     # logged in
     _add_back_to_top()
+    _render_brand_header(banner_height=130)
     if user["role"] in ("instructor", "ta"):
         _staff_view(user)
         return
@@ -1642,7 +1695,7 @@ def main():
     st.sidebar.caption("Your login is remembered on this device.")
 
     view_options = ["📷 Answer question", "📚 My answers & review",
-                    "🌳 My summary & garden card", "👤 My information", "💬 Contact TA",
+                    "🌱 My ESG garden card", "👤 My information", "💬 Contact TA",
                     "🏆 Leaderboard"]
     if hasattr(st, "segmented_control"):
         view = st.segmented_control("Student view", view_options, default=view_options[0],

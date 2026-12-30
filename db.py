@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS exercises (
     points_correct_bonus  INTEGER NOT NULL DEFAULT 1,
     active                INTEGER NOT NULL DEFAULT 1,
     raise_hand_open       INTEGER NOT NULL DEFAULT 1,
-    grading_note          TEXT
+    grading_note          TEXT,
+    reference_answer      TEXT
 );
 
 CREATE TABLE IF NOT EXISTS responses (
@@ -326,6 +327,7 @@ def create_schema(conn, drop=False):
             conn.execute("ALTER TABLE issues ADD COLUMN IF NOT EXISTS updated_at TEXT")
             conn.execute("ALTER TABLE issues ADD COLUMN IF NOT EXISTS approved_by TEXT")
             conn.execute("ALTER TABLE issues ADD COLUMN IF NOT EXISTS approved_at TEXT")
+            conn.execute("ALTER TABLE exercises ADD COLUMN IF NOT EXISTS reference_answer TEXT")
         else:
             cols = [r[1] for r in conn.execute("PRAGMA table_info(responses)").fetchall()]
             if "notes" not in cols:
@@ -351,6 +353,9 @@ def create_schema(conn, drop=False):
                 conn.execute("ALTER TABLE issues ADD COLUMN approved_by TEXT")
             if "approved_at" not in icols:
                 conn.execute("ALTER TABLE issues ADD COLUMN approved_at TEXT")
+            ecols = [r[1] for r in conn.execute("PRAGMA table_info(exercises)").fetchall()]
+            if "reference_answer" not in ecols:
+                conn.execute("ALTER TABLE exercises ADD COLUMN reference_answer TEXT")
     except Exception:
         pass
     conn.commit()
@@ -507,24 +512,29 @@ def upsert_exercises(conn, exercises, overwrite=False):
             int(ex.get("points_participation", config.PARTICIPATION_POINTS)),
             int(ex.get("points_correct_bonus", config.CORRECT_BONUS)),
             int(ex.get("active", 0)), int(ex.get("raise_hand_open", 1)),
-            ex.get("grading_note", ""),
+            ex.get("grading_note", ""), ex.get("reference_answer", ""),
         )
         if exists is None:
             conn.execute(
                 "INSERT INTO exercises (ex_id, lecture, order_no, title, qtype, question, "
                 "items_json, options_json, correct_json, points_participation, "
-                "points_correct_bonus, active, raise_hand_open, grading_note) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "points_correct_bonus, active, raise_hand_open, grading_note, reference_answer) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (ex_id,) + vals)
             added += 1
         elif overwrite:
             conn.execute(
                 "UPDATE exercises SET lecture=?, order_no=?, title=?, qtype=?, question=?, "
                 "items_json=?, options_json=?, correct_json=?, points_participation=?, "
-                "points_correct_bonus=?, active=?, raise_hand_open=?, grading_note=? "
-                "WHERE ex_id=?",
+                "points_correct_bonus=?, active=?, raise_hand_open=?, grading_note=?, "
+                "reference_answer=? WHERE ex_id=?",
                 vals + (ex_id,))
             updated += 1
+        else:
+            # Keep teacher's open/close state, but refresh reference answer / grading note text
+            if ex.get("reference_answer"):
+                conn.execute("UPDATE exercises SET reference_answer=?, grading_note=? WHERE ex_id=?",
+                             (ex.get("reference_answer"), ex.get("grading_note", ""), ex_id))
     conn.commit()
     return added, updated
 

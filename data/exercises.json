@@ -11,18 +11,40 @@
       "question": "Q1. What was your undergraduate major? (Ungraded survey)",
       "items": [],
       "options": [
-        {"key": "A", "text": "Finance"},
-        {"key": "B", "text": "Accounting"},
-        {"key": "C", "text": "Economics"},
-        {"key": "D", "text": "Management"},
-        {"key": "E", "text": "Marketing"},
-        {"key": "F", "text": "Other business related majors"},
-        {"key": "G", "text": "Other non-business majors"}
+        {
+          "key": "A",
+          "text": "Finance"
+        },
+        {
+          "key": "B",
+          "text": "Accounting"
+        },
+        {
+          "key": "C",
+          "text": "Economics"
+        },
+        {
+          "key": "D",
+          "text": "Management"
+        },
+        {
+          "key": "E",
+          "text": "Marketing"
+        },
+        {
+          "key": "F",
+          "text": "Other business related majors"
+        },
+        {
+          "key": "G",
+          "text": "Other non-business majors"
+        }
       ],
       "correct": null,
       "points_participation": 1,
       "points_correct_bonus": 0,
-      "grading_note": "Ungraded background survey. Any option earns participation only (Slide 4)."
+      "grading_note": "Ungraded background survey. Any option earns participation only (Slide 4).",
+      "reference_answer": "Ungraded background survey — no single correct answer (each student's major may differ)."
     },
     {
       "ex_id": "1.0b",
@@ -33,15 +55,28 @@
       "question": "Q2. How would you describe your understanding of finance? (Ungraded survey)",
       "items": [],
       "options": [
-        {"key": "A", "text": "No basic understanding: I am unfamiliar with core finance concepts (like \"stocks\", \"risk\")."},
-        {"key": "B", "text": "Basic understanding: I know key finance terms and can explain simple concepts (e.g., \"investing\") but cannot perform finance-related calculations."},
-        {"key": "C", "text": "Intermediate understanding: I can calculate basic finance metrics (e.g., compounding, NPV) and interpret common financial documents (like income statement)."},
-        {"key": "D", "text": "Advanced understanding: I can analyze complex finance scenarios (e.g., building a multi-year DCF model, evaluating portfolio risk/return) and apply finance theories (e.g., CAPM, time value of money) to real-world problems."}
+        {
+          "key": "A",
+          "text": "No basic understanding: I am unfamiliar with core finance concepts (like \"stocks\", \"risk\")."
+        },
+        {
+          "key": "B",
+          "text": "Basic understanding: I know key finance terms and can explain simple concepts (e.g., \"investing\") but cannot perform finance-related calculations."
+        },
+        {
+          "key": "C",
+          "text": "Intermediate understanding: I can calculate basic finance metrics (e.g., compounding, NPV) and interpret common financial documents (like income statement)."
+        },
+        {
+          "key": "D",
+          "text": "Advanced understanding: I can analyze complex finance scenarios (e.g., building a multi-year DCF model, evaluating portfolio risk/return) and apply finance theories (e.g., CAPM, time value of money) to real-world problems."
+        }
       ],
       "correct": null,
       "points_participation": 1,
       "points_correct_bonus": 0,
-      "grading_note": "Ungraded background survey (Slides 5-6). Any option earns participation only."
+      "grading_note": "Ungraded background survey (Slides 5-6). Any option earns participation only.",
+      "reference_answer": "Ungraded background survey — no single correct answer; responses reflect each student's self-assessed finance understanding (A-D)."
     },
     {
       "ex_id": "1.0c",
@@ -52,15 +87,28 @@
       "question": "Q3. How would you describe your skill level in using Microsoft Excel? (Ungraded survey)",
       "items": [],
       "options": [
-        {"key": "A", "text": "No familiarity: I have never used Excel, or I can only open/save files without completing tasks."},
-        {"key": "B", "text": "Basic skill level: I can enter/edit data, use simple formulas (e.g., SUM, AVERAGE)."},
-        {"key": "C", "text": "Intermediate skill level: I can use intermediate tools (e.g., VLOOKUP, PivotTables) and create basic charts."},
-        {"key": "D", "text": "Advanced skill level: I can use advanced features (e.g., macros, Solver/What-If Analysis) and build complex spreadsheets (financial projection models)."}
+        {
+          "key": "A",
+          "text": "No familiarity: I have never used Excel, or I can only open/save files without completing tasks."
+        },
+        {
+          "key": "B",
+          "text": "Basic skill level: I can enter/edit data, use simple formulas (e.g., SUM, AVERAGE)."
+        },
+        {
+          "key": "C",
+          "text": "Intermediate skill level: I can use intermediate tools (e.g., VLOOKUP, PivotTables) and create basic charts."
+        },
+        {
+          "key": "D",
+          "text": "Advanced skill level: I can use advanced features (e.g., macros, Solver/What-If Analysis) and build complex spreadsheets (financial projection models)."
+        }
       ],
       "correct": null,
       "points_participation": 1,
       "points_correct_bonus": 0,
-      "grading_note": "Ungraded background survey (Slide 7). Any option earns participation only."
+      "grading_note": "Ungraded background survey (Slide 7). Any option earns participation only.",
+      "reference_answer": "Ungraded background survey — no single correct answer; responses reflect each student's self-assessed Excel skill level (A-D)."
     },
     {
       "ex_id": "1.1",
@@ -71,14 +119,24 @@
       "question": "Which one do you think is the toughest to achieve? (Ungraded class poll)",
       "items": [],
       "options": [
-        {"key": "A", "text": "PLANET: Keeping Earth Healthy"},
-        {"key": "B", "text": "PEOPLE: Help Everyone Thrive"},
-        {"key": "C", "text": "PROFIT: Keep Long-term Success"}
+        {
+          "key": "A",
+          "text": "PLANET: Keeping Earth Healthy"
+        },
+        {
+          "key": "B",
+          "text": "PEOPLE: Help Everyone Thrive"
+        },
+        {
+          "key": "C",
+          "text": "PROFIT: Keep Long-term Success"
+        }
       ],
       "correct": null,
       "points_participation": 1,
       "points_correct_bonus": 0,
-      "grading_note": "Ungraded poll (Slide 18). Any option earns participation only."
+      "grading_note": "Ungraded poll (Slide 18). Any option earns participation only.",
+      "reference_answer": "Ungraded class poll — no single correct answer. Planet, People and Profit are all valid choices; use the responses to discuss why the three pillars must be balanced."
     },
     {
       "ex_id": "1.2",
@@ -89,15 +147,28 @@
       "question": "Q1.2. Which of the following financial activities best aligns with the core purpose of sustainable finance?",
       "items": [],
       "options": [
-        {"key": "A", "text": "A bank approving a loan to a coal-fired power plant because it offers a high interest rate."},
-        {"key": "B", "text": "An asset manager launching an ETF that only invests in companies with verified reductions in carbon emissions and fair labor practices."},
-        {"key": "C", "text": "A corporation issuing a bond to fund a new factory, with no consideration of how the factory will impact local water supplies."},
-        {"key": "D", "text": "An insurer offering lower premiums to a logging company that clears forests."}
+        {
+          "key": "A",
+          "text": "A bank approving a loan to a coal-fired power plant because it offers a high interest rate."
+        },
+        {
+          "key": "B",
+          "text": "An asset manager launching an ETF that only invests in companies with verified reductions in carbon emissions and fair labor practices."
+        },
+        {
+          "key": "C",
+          "text": "A corporation issuing a bond to fund a new factory, with no consideration of how the factory will impact local water supplies."
+        },
+        {
+          "key": "D",
+          "text": "An insurer offering lower premiums to a logging company that clears forests."
+        }
       ],
       "correct": "B",
       "points_participation": 1,
       "points_correct_bonus": 1,
-      "grading_note": "B is correct: sustainable finance directs capital towards activities with positive environmental/social outcomes and integrates ESG criteria (Slide 26)."
+      "grading_note": "B is correct: sustainable finance directs capital towards activities with positive environmental/social outcomes and integrates ESG criteria (Slide 26).",
+      "reference_answer": "B. An asset manager launching an ETF that only invests in companies with verified reductions in carbon emissions and fair labor practices. Sustainable finance directs capital toward activities with positive environmental/social outcomes and integrates ESG criteria; A, C and D ignore environmental or social harm."
     },
     {
       "ex_id": "1.3",
@@ -108,15 +179,28 @@
       "question": "Q1.3. Which of the following best describes the primary goals of sustainable finance?",
       "items": [],
       "options": [
-        {"key": "A", "text": "To maximize short-term investment returns by prioritizing high-emission sectors with lower regulatory scrutiny."},
-        {"key": "B", "text": "To redirect capital away from unsustainable activities and impose ESG-related conditions that incentivize responsible business behavior."},
-        {"key": "C", "text": "To exclusively fund environmental projects while ignoring social and governance risks."},
-        {"key": "D", "text": "To eliminate all financial risks for investors by guaranteeing returns on green bonds and sustainable loans."}
+        {
+          "key": "A",
+          "text": "To maximize short-term investment returns by prioritizing high-emission sectors with lower regulatory scrutiny."
+        },
+        {
+          "key": "B",
+          "text": "To redirect capital away from unsustainable activities and impose ESG-related conditions that incentivize responsible business behavior."
+        },
+        {
+          "key": "C",
+          "text": "To exclusively fund environmental projects while ignoring social and governance risks."
+        },
+        {
+          "key": "D",
+          "text": "To eliminate all financial risks for investors by guaranteeing returns on green bonds and sustainable loans."
+        }
       ],
       "correct": "B",
       "points_participation": 1,
       "points_correct_bonus": 1,
-      "grading_note": "B is correct: sustainable finance redirects capital away from unsustainable activities and uses ESG conditions/standards to encourage responsible behaviour (Slide 33)."
+      "grading_note": "B is correct: sustainable finance redirects capital away from unsustainable activities and uses ESG conditions/standards to encourage responsible behaviour (Slide 33).",
+      "reference_answer": "B. To redirect capital away from unsustainable activities and impose ESG-related conditions that incentivize responsible business behavior. Sustainable finance channels capital to sustainable activities and uses ESG conditions/standards; A ignores sustainability, C ignores social and governance risks, and D wrongly promises to eliminate all financial risk."
     },
     {
       "ex_id": "1.4",
@@ -132,15 +216,33 @@
         "MSCI World SRI Index (top 25% ESG performers in each sector) with the expectation to beat the market"
       ],
       "options": [
-        {"key": "philanthropy", "text": "Philanthropy"},
-        {"key": "impact", "text": "Impact Investing"},
-        {"key": "esg", "text": "Socially Responsible / ESG Investing"},
-        {"key": "traditional", "text": "Traditional / Transitional Investing"}
+        {
+          "key": "philanthropy",
+          "text": "Philanthropy"
+        },
+        {
+          "key": "impact",
+          "text": "Impact Investing"
+        },
+        {
+          "key": "esg",
+          "text": "Socially Responsible / ESG Investing"
+        },
+        {
+          "key": "traditional",
+          "text": "Traditional / Transitional Investing"
+        }
       ],
-      "correct": ["philanthropy", "impact", "traditional", "esg"],
+      "correct": [
+        "philanthropy",
+        "impact",
+        "traditional",
+        "esg"
+      ],
       "points_participation": 1,
       "points_correct_bonus": 1,
-      "grading_note": "Philanthropy = nonprofit school grant; Impact Investing = affordable housing fund accepting lower return; Traditional Investing = S&P 500 index fund; ESG/SRI = MSCI World SRI Index (Slide 35)."
+      "grading_note": "Philanthropy = nonprofit school grant; Impact Investing = affordable housing fund accepting lower return; Traditional Investing = S&P 500 index fund; ESG/SRI = MSCI World SRI Index (Slide 35).",
+      "reference_answer": "Example 1 → Philanthropy (grant to a nonprofit building schools); Example 2 → Impact Investing (affordable-housing fund accepting lower return while tracking families housed); Example 3 → Traditional/Transitional Investing (S&P 500 index fund); Example 4 → Socially Responsible / ESG Investing (MSCI World SRI Index, top 25% ESG performers in each sector)."
     },
     {
       "ex_id": "1.5",
@@ -151,14 +253,24 @@
       "question": "Which of the statement is true about sustainability?",
       "items": [],
       "options": [
-        {"key": "A", "text": "It balances \"people\" (social equity, e.g., fair labor practices), \"planet\" (environmental protection, e.g., reducing carbon emissions), and \"profit\" (economic viability) to support long-term, inclusive development."},
-        {"key": "B", "text": "It prioritizes short-term economic growth (e.g., quarterly profit targets) over environmental or social concerns, as long-term sustainability depends on immediate financial success."},
-        {"key": "C", "text": "It requires eliminating economic profit entirely to achieve social and environmental goals, since profit-making inherently conflicts with sustainability."}
+        {
+          "key": "A",
+          "text": "It balances \"people\" (social equity, e.g., fair labor practices), \"planet\" (environmental protection, e.g., reducing carbon emissions), and \"profit\" (economic viability) to support long-term, inclusive development."
+        },
+        {
+          "key": "B",
+          "text": "It prioritizes short-term economic growth (e.g., quarterly profit targets) over environmental or social concerns, as long-term sustainability depends on immediate financial success."
+        },
+        {
+          "key": "C",
+          "text": "It requires eliminating economic profit entirely to achieve social and environmental goals, since profit-making inherently conflicts with sustainability."
+        }
       ],
       "correct": "A",
       "points_participation": 1,
       "points_correct_bonus": 1,
-      "grading_note": "A is correct: sustainability balances people, planet and profit for long-term inclusive development (Slide 58)."
+      "grading_note": "A is correct: sustainability balances people, planet and profit for long-term inclusive development (Slide 58).",
+      "reference_answer": "A. Sustainability balances 'people' (social equity, e.g., fair labor practices), 'planet' (environmental protection, e.g., reducing carbon emissions), and 'profit' (economic viability) to support long-term, inclusive development. B wrongly prioritizes short-term profit; C wrongly claims profit must be eliminated."
     }
   ]
 }
