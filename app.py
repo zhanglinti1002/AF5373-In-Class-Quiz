@@ -21,6 +21,7 @@ import hashlib
 import hmac
 import io
 import json
+import random
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
@@ -248,6 +249,18 @@ def _option_map(options):
     return opts, labels, mapping
 
 
+def _student_option_map(options, user_id, ex_id):
+    """Shuffled option list for a student: deterministic per (student, exercise), display letters A/B/C/..."""
+    opts = list(options or [])
+    seed = int(hashlib.md5(f"{user_id}|{ex_id}".encode("utf-8")).hexdigest()[:8], 16)
+    random.Random(seed).shuffle(opts)
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    labels = [f"{letters[i] if i < len(letters) else i + 1}. {o.get('text')}"
+              for i, o in enumerate(opts)]
+    mapping = {lab: str(o.get("key")) for lab, o in zip(labels, opts)}
+    return opts, labels, mapping
+
+
 def _option_label(options, key):
     for o in options or []:
         if str(o.get("key")) == str(key):
@@ -311,7 +324,7 @@ def _render_answer_widgets(exercise, user_id, existing_answer=None):
     ans = existing_answer
 
     if qtype == "mcq":
-        _, labels, mapping = _option_map(options)
+        _, labels, mapping = _student_option_map(options, user_id, ex_id)
         idx = _index_of_key(labels, mapping, ans) if isinstance(ans, str) else None
         choice = st.radio("Choose one:", labels, index=idx,
                           key=f"ans_mcq_{ex_id}_{user_id}")
@@ -320,9 +333,10 @@ def _render_answer_widgets(exercise, user_id, existing_answer=None):
     if qtype == "multi":
         existing_keys = {str(k) for k in ans} if isinstance(ans, list) else set()
         chosen = []
-        for o in options:
+        shuffled_opts, labels, _ = _student_option_map(options, user_id, ex_id)
+        for o, lab in zip(shuffled_opts, labels):
             key = str(o.get("key"))
-            checked = st.checkbox(f"**{key}.** {o.get('text')}",
+            checked = st.checkbox(f"**{lab}**",
                                   value=(key in existing_keys),
                                   key=f"ans_multi_{ex_id}_{user_id}_{key}")
             if checked:
@@ -330,7 +344,7 @@ def _render_answer_widgets(exercise, user_id, existing_answer=None):
         return chosen, len(chosen) > 0
 
     if qtype == "dropdown":
-        _, labels, mapping = _option_map(options)
+        _, labels, mapping = _student_option_map(options, user_id, ex_id)
         idx = _index_of_key(labels, mapping, ans) if isinstance(ans, str) else None
         choice = st.radio("Choose one:", labels, index=idx, horizontal=True,
                           key=f"ans_dd_{ex_id}_{user_id}")
@@ -353,7 +367,8 @@ def _render_answer_widgets(exercise, user_id, existing_answer=None):
         return answers, valid
 
     if qtype == "matching":
-        _, labels, mapping = _option_map(options)
+        shuffled_opts, labels, mapping = _student_option_map(options, user_id, ex_id)
+        options = shuffled_opts
         existing = ans if isinstance(ans, list) else []
         answers = []
         valid = True
@@ -852,14 +867,55 @@ def _render_student_home(user, lecture):
         conn.close()
 
 
+def _play_call_sound():
+    """Play a short 3-note chime (and vibrate on phones) when a student is called."""
+    components.html(
+        """
+        <script>
+        (function () {
+          try {
+            var P = window.parent;
+            var AC = P.AudioContext || P.webkitAudioContext;
+            if (AC) {
+              var ctx = new AC();
+              var notes = [880, 1046.5, 1318.5];
+              var start = ctx.currentTime + 0.03;
+              notes.forEach(function (freq, i) {
+                var t = start + i * 0.22;
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.0001, t);
+                gain.gain.exponentialRampToValueAtTime(0.35, t + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.20);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.22);
+              });
+              if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+              setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1400);
+            }
+            try {
+              if (P.navigator && P.navigator.vibrate) { P.navigator.vibrate([350, 150, 350]); }
+            } catch (e) {}
+          } catch (e) {}
+        })();
+        </script>
+        """,
+        height=0, width=0, scrolling=False)
+
+
 @st.fragment(run_every="1s")
 def _student_call_alert(ex_id, user_id):
-    """Flash an alert on the student's screen when the teacher presses Call."""
+    """Flash an alert and play a chime on the student's screen when the teacher presses Call."""
     conn = _conn()
     try:
         hr = db.get_hand_raise(conn, ex_id, user_id)
     finally:
         conn.close()
+    sound_key = f"call_sound_played_{ex_id}_{user_id}"
     if hr and hr.get("status") == "called":
         st.markdown(
             """
@@ -876,6 +932,11 @@ def _student_call_alert(ex_id, user_id):
             </div>
             """,
             unsafe_allow_html=True)
+        if not st.session_state.get(sound_key):
+            _play_call_sound()
+            st.session_state[sound_key] = True
+    else:
+        st.session_state[sound_key] = False
 
 
 # ---------------------------------------------------------------------------
