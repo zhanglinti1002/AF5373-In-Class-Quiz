@@ -137,13 +137,19 @@ def test_raise_hand_queue_and_award(tmp_path):
         assert h1["raise_order"] == 1 and h2["raise_order"] == 2
         q = db.get_queue(conn, "1.2")
         assert [r["user_id"] for r in q] == ["S001", "S002"]
+        # Raise hand automatically gives +1 point
+        assert db.get_total_points(conn, "S001") == 1
+        assert db.get_total_points(conn, "S002") == 1
         db.update_raise_status(conn, h1["raise_id"], "called")
         db.update_raise_status(conn, h1["raise_id"], "awarded", points=2)
-        assert db.get_total_points(conn, "S001") == 2
+        # +1 raise hand + 2 open answer = 3
+        assert db.get_total_points(conn, "S001") == 3
         db.clear_hand_raises(conn, "1.2")
         assert db.get_queue(conn, "1.2") == []
         h3 = db.raise_hand(conn, "1.2", s2)
         assert h3["raise_order"] == 1
+        # Re-raising after queue clear does not double-award the +1
+        assert db.get_total_points(conn, "S002") == 1
     finally:
         conn.close()
 

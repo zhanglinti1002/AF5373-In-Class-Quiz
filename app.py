@@ -430,7 +430,8 @@ def _render_student_points(user):
                 {"Source": "QR submission", "Points": row["submit_points"]},
                 {"Source": "Correct bonus", "Points": row["correct_bonus_points"]},
                 {"Source": "Open answer", "Points": row["open_answer_points"]},
-                {"Source": "Other / adjustment", "Points": row["other_points"]},
+                {"Source": "Raise hand", "Points": row.get("raise_hand_points", 0)},
+                {"Source": "Other / adjustment (incl. deductions)", "Points": row["other_points"]},
             ])
             st.dataframe(bd, hide_index=True, width="stretch")
             st.caption(f"Answered: {row['n_responses']} | Correct: {row['n_correct']}")
@@ -668,6 +669,29 @@ def _render_student_issues(user):
         conn.close()
 
 
+def _top5_cards_html(rows):
+    """Pretty Top-5 ranking cards showing ONLY Student ID + total points (no names)."""
+    medals = ["🥇", "🥈", "🥉", "4th", "5th"]
+    row_bg = ["linear-gradient(90deg,#FFF8E1,#FFFFFF)", "linear-gradient(90deg,#F1F5F9,#FFFFFF)",
+              "linear-gradient(90deg,#FBE9E7,#FFFFFF)", "#FFFFFF", "#FFFFFF"]
+    row_border = ["#F2C94C", "#B0BEC5", "#D7A08A", "#D6E8D2", "#D6E8D2"]
+    items = []
+    for i, r in enumerate(rows[:5]):
+        sid = str(r["user_id"])
+        pts = int(r.get("total_points", 0))
+        items.append(f"""
+        <div style="display:flex;align-items:center;gap:14px;padding:10px 14px;margin:6px 0;
+                    background:{row_bg[i]};border:1px solid {row_border[i]};border-radius:12px;
+                    box-shadow:0 1px 3px rgba(20,70,25,0.06);">
+          <div style="width:46px;text-align:center;font-size:22px;font-weight:800;color:#1B5E20;">{medals[i]}</div>
+          <div style="flex:1;font-family:Consolas,Menlo,monospace;font-size:18px;font-weight:800;
+                      color:#1B3A1B;letter-spacing:0.4px;">{sid}</div>
+          <div style="font-size:15px;font-weight:700;color:#2E7D32;white-space:nowrap;">{pts} pts 🌳</div>
+        </div>
+        """)
+    return "".join(items)
+
+
 def _render_program_leaderboard(conn, include_test=False):
     rows = [r for r in db.points_summary(conn, include_test=include_test)
             if str(r.get("role", "")) == "student"]
@@ -679,12 +703,10 @@ def _render_program_leaderboard(conn, include_test=False):
     # ---- Overall Top 5 ----
     st.markdown("#### 🏆 Overall Top 5 ESG Gardeners")
     top5 = sorted(rows, key=lambda r: (-int(r.get("total_points", 0)), r["user_id"]))[:5]
-    top5_df = pd.DataFrame([
-        {"Rank": i + 1, "Student ID": r["user_id"],
-         "Name": _display_name({"salutation": r.get("salutation"), "name": r["name"]}),
-         "Total points (trees)": int(r.get("total_points", 0))}
-        for i, r in enumerate(top5)])
-    st.dataframe(top5_df, hide_index=True, width="stretch")
+    if hasattr(st, "html"):
+        st.html(f'<div style="margin-bottom:10px;">{_top5_cards_html(top5)}</div>')
+    else:
+        st.markdown(_top5_cards_html(top5), unsafe_allow_html=True)
 
     # ---- Program performance summary ----
     st.markdown("#### 📊 Program performance summary")
@@ -717,12 +739,10 @@ def _render_program_leaderboard(conn, include_test=False):
         if not sub:
             st.caption("No students.")
             continue
-        dfp = pd.DataFrame([
-            {"Rank": i + 1, "Student ID": r["user_id"],
-             "Name": _display_name({"salutation": r.get("salutation"), "name": r["name"]}),
-             "Total points (trees)": int(r.get("total_points", 0))}
-            for i, r in enumerate(sub)])
-        st.dataframe(dfp, hide_index=True, width="stretch")
+        if hasattr(st, "html"):
+            st.html(f'<div style="margin-bottom:8px;">{_top5_cards_html(sub)}</div>')
+        else:
+            st.markdown(_top5_cards_html(sub), unsafe_allow_html=True)
 
 
 def _add_back_to_top():
@@ -1386,18 +1406,20 @@ def _page_points(staff):
         df = df.rename(columns={
             "user_id": "Student ID", "name": "Name", "total_points": "Total",
             "submit_points": "Submit (+1)", "correct_bonus_points": "Correct bonus",
-            "open_answer_points": "Open answer (+2)", "other_points": "Other/Adjust",
+            "open_answer_points": "Open answer (+2)", "raise_hand_points": "Raise hand (+1)",
+            "other_points": "Other/Adjust (incl. deductions)",
             "n_responses": "Answered", "n_correct": "Correct", "is_test": "Test"})
         cols = ["Student ID", "Name", "Total", "Submit (+1)", "Correct bonus",
-                "Open answer (+2)", "Other/Adjust", "Answered", "Correct",
-                "participation %", "Test"]
+                "Open answer (+2)", "Raise hand (+1)", "Other/Adjust (incl. deductions)",
+                "Answered", "Correct", "participation %", "Test"]
         st.dataframe(df[cols], hide_index=True, width="stretch")
         if len(df):
             chart = df[~df["Test"].astype(bool)].set_index("Name")[["Total"]]
             if len(chart):
                 st.bar_chart(chart)
         st.caption(f"Total exercises in filter: {n_ex} | "
-                   "Total = Submit (+1) + Correct bonus (+1) + Open answer (+2) + Other/Adjust.")
+                   "Total = Submit (+1) + Correct bonus (+1) + Open answer (+2) + "
+                   "Raise hand (+1) + Other/Adjust (including negative deductions).")
         st.divider()
         st.subheader("Program performance summary & Top 5 by program")
         _render_program_leaderboard(conn, include_test=include_test)
