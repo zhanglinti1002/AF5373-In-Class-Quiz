@@ -1388,12 +1388,15 @@ def _page_manual_award(staff):
             else:
                 stu = options[sel]
                 try:
-                    db.grant_points(conn, stu["user_id"], pts, reason,
+                    # Deductions always go to the Adjustment / deduction row, never reduce
+                    # the Open answer or other component columns.
+                    use_reason = "adjustment" if pts < 0 else reason
+                    db.grant_points(conn, stu["user_id"], pts, use_reason,
                                     ex_id=ex_id.strip() or None,
                                     lecture=lecture.strip() or None,
                                     note=note.strip(), awarded_by=staff["user_id"])
                     _flash(f"Applied **{pts:+d}** point{'s' if abs(pts) != 1 else ''} to "
-                           f"{stu['name']} ({stu['user_id']}) ({reason}).")
+                           f"{stu['name']} ({stu['user_id']}) ({use_reason}).")
                     st.rerun()
                 except Exception as exc:
                     st.error(str(exc))

@@ -1093,21 +1093,26 @@ def points_summary(conn, lecture=None, include_test=False):
                     continue
                 tot += int(e["points"] or 0)
             return tot
+        total_pts = sum(int(e["points"] or 0) for e in ev)
         out.append({
             "user_id": uid, "name": s["name"], "role": s["role"],
             "salutation": s.get("salutation"), "program": s.get("program"),
             "email": s.get("email"),
             "is_test": int(s.get("is_test") or 0),
-            "total_points": sum(int(e["points"] or 0) for e in ev),
+            "total_points": total_pts,
             "submit_points": _sum(reason_one="submit"),
             "correct_bonus_points": _sum(reason_one="correct_bonus"),
-            "open_answer_points": _sum(reason_one="open_answer"),
-            "raise_hand_points": _sum(reason_one="raise_hand"),
-            # Every other reason (issue_adjustment, adjustment, correction, class_participation,
-            # other, etc.) is included here, so negative deductions show up too.
-            "other_points": sum(
-                int(e["points"] or 0) for e in ev
-                if e["reason"] not in ("submit", "correct_bonus", "open_answer", "raise_hand")),
+            # Only positive awards belong in the component columns; all negative corrections
+            # and deductions are shown in the separate Adjustment / deduction row.
+            "open_answer_points": sum(int(e["points"] or 0) for e in ev
+                                      if e["reason"] == "open_answer" and int(e["points"] or 0) > 0),
+            "raise_hand_points": sum(int(e["points"] or 0) for e in ev
+                                     if e["reason"] == "raise_hand" and int(e["points"] or 0) > 0),
+            "other_points": total_pts - _sum(reason_one="submit") - _sum(reason_one="correct_bonus")
+                            - sum(int(e["points"] or 0) for e in ev
+                                  if e["reason"] == "open_answer" and int(e["points"] or 0) > 0)
+                            - sum(int(e["points"] or 0) for e in ev
+                                  if e["reason"] == "raise_hand" and int(e["points"] or 0) > 0),
             "n_responses": len(rs),
             "n_correct": sum(1 for r in rs if r.get("is_correct") == 1),
         })
